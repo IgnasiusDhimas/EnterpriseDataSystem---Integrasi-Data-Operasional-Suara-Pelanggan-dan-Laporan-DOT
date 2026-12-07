@@ -1,0 +1,63 @@
+# Menjalankan: PostgreSQL (repositori) + ETL (sekali jalan) + Dashboard
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-eds}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-eds}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  etl:
+    build: .
+    profiles: ["tools"]          # dijalankan manual: docker compose run --rm etl
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &appenv
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-eds}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      EDS_ETL_PASSWORD: ${EDS_ETL_PASSWORD:-etl_change_me}
+      EDS_READER_PASSWORD: ${EDS_READER_PASSWORD:-reader_change_me}
+      EDS_RAW_DIR: /app/data/raw
+      EDS_LOG_DIR: /app/logs
+      EDS_OUTPUT_DIR: /app/output
+      EDS_DOT_SOURCE: ${EDS_DOT_SOURCE:-auto}
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./logs:/app/logs
+      - ./output:/app/output
+    command: ["python", "-m", "eds.pipeline", "all"]
+
+  profile:
+    build: .
+    profiles: ["tools"]          # docker compose run --rm profile
+    environment: *appenv
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+    command: ["python", "-m", "eds.profile"]
+
+  dashboard:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *appenv
+    ports:
+      - "8501:8501"
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0",
+              "--browser.gatherUsageStats=false"]
+
+volumes:
+  pgdata:
