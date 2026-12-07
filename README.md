@@ -144,27 +144,8 @@ transformasi tweet (zona waktu, dedup, pemetaan), ETL end-to-end, deteksi temuan
 yang sengaja diubah), hak akses (role `eds_reader` tidak boleh membaca `stg` atau menulis), idempotensi run ulang,
 dan render semua halaman dashboard.
 
-## 7. Catatan penting dan batasan (baca sebelum mengumpulkan)
 
-- **Status pengujian jujur.** Kode diuji dengan **data sintetis** yang meniru struktur lima file, pada PostgreSQL 16 sungguhan.
-  Aku **belum menjalankannya pada file aslimu** (file itu ada di komputermu, bukan di lingkungan kerjaku). Jalankan
-  `python -m eds.profile` dulu; skrip itu melaporkan kolom yang hilang, rentang tanggal tweet, dan apakah PDF berhasil
-  diekstrak. Penyesuaian kecil pada run pertama mungkin diperlukan.
-- **Docker belum diuji** di lingkungan pembuatan (tidak ada Docker di sana). Jalur tanpa Docker sudah diuji.
-- **Ekstraksi PDF.** Parser divalidasi pada PDF sintetis dan pada transkripsi verbatim, bukan pada PDF asli. Jika `eds.profile`
-  menyatakan ekstraksi gagal validasi, pipeline tetap berjalan memakai transkripsi cadangan; sebutkan itu di laporan.
-- **Perbedaan terhadap proposal:** fakta DOT dipecah menjadi dua tabel (`fact_dot_operations` dan `fact_dot_complaints`),
-  ditambah `dim_airport` dan `fact_flight_origin_daily` agar `airports.csv` dipakai; indikator akurasi memakai jumlah dan
-  persentase persis seperti definisi DOT (bukan toleransi 1 poin), karena sumbernya sama-sama BTS.
-- **Definisi DOT.** Tepat waktu = tiba kurang dari 15 menit setelah jadwal; penerbangan dibatalkan/dialihkan bukan tepat waktu;
-  penyebut = seluruh penerbangan terjadwal. Pipeline memakai definisi yang sama.
-- **Hasil analisis.** Laporkan angka dari `output/correlation_results.csv`, bukan dari ingatan. Jumlah pengamatan kecil
-  (maksimal 54 maskapai-hari; 42 setelah ambang 30 tweet), cakupan tweet per hari tidak merata (American hampir tidak punya
-  tweet 16-21 Februari; 16 dan 24 Februari hari parsial), tweet bukan sampel representatif, dan korelasi bukan sebab-akibat.
-- Hawaiian Airlines hanya ada di Tabel 6 (keluhan sudah termasuk dalam baris "Other U.S. Airlines" Tabel 3), sehingga
-  tidak dijumlahkan dengan baris lain.
-
-## 8. Pemecahan masalah
+## 7. Pemecahan masalah
 
 | Gejala | Penyebab / solusi |
 |---|---|
