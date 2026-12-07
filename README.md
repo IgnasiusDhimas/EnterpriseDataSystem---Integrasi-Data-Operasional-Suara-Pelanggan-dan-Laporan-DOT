@@ -1,161 +1,164 @@
 # EDS Maskapai: Integrasi Data Operasional, Suara Pelanggan, dan Laporan DOT
 
-Prototipe **Enterprise Data System** (tugas akhir mata kuliah EDS) oleh Ignasius Dhimas Panji Utomo (24.K1.0030).
+Prototipe **Enterprise Data System** (Tugas Akhir Mata Kuliah Enterprise Data System)  
+**Penulis:** Ignasius Dhimas Panji Utomo (NIM 24.K1.0030)
 
-**Pertanyaan bisnis:** pada pekan ketiga Februari 2015, apakah kombinasi maskapai dan hari dengan gangguan operasional
-tinggi (terlambat/dibatalkan) juga punya porsi tweet negatif bertema *Late Flight* / *Cancelled Flight* yang tinggi?
+**Pertanyaan Bisnis:** Pada pekan ketiga Februari 2015, apakah kombinasi maskapai dan hari dengan tingkat gangguan operasional tinggi (keterlambatan/pembatalan) juga memiliki proporsi keluhan negatif di media sosial bertema *Late Flight* / *Cancelled Flight* yang tinggi?
 
 ```
-flights.csv (CSV)      --> extract --> stg.flights  --+
+flights.csv (CSV)       --> extract --> stg.flights  --+
 database.sqlite (tweet) --> extract --> stg.tweets   --+--> transform + data quality --> dw (skema bintang) --> dashboard
 2015AprilATCR_0.pdf     --> extract --> stg.dot_*    --+                                   + rekonsiliasi DOT
 ```
 
-## 1. Isi repositori
+---
+
+## 1. Isi Paket Repositori
 
 | Path | Fungsi |
 |---|---|
-| `src/eds/` | Kode ETL: `extract.py`, `pdf_dot.py`, `transform.py`, `load.py`, `quality.py`, `pipeline.py`, `profile.py` |
-| `sql/` | DDL skema, view analitik, hak akses (`01_schema.sql`, `02_views.sql`, `03_grants.sql`) |
-| `dashboard/app.py` | Dashboard Streamlit (5 halaman) |
-| `tests/` | 30 uji otomatis (data sintetis + PostgreSQL sungguhan + regresi dari run data asli) |
-| `docs/` | Kamus data, arsitektur, tata kelola & data quality |
-| `docker-compose.yml`, `Dockerfile` | Menjalankan seluruh sistem dengan Docker |
-| `requirements.lock.txt` | Versi dependensi dikunci agar hasil identik |
+| `README.md` | Ikhtisar sistem dan panduan penggunaan lengkap |
+| `PANDUAN_REPLIKASI.md` | Langkah teknis langkah-demi-langkah bagi penilai untuk mereplikasi hasil |
+| `DATASET.md` | Rincian sumber data, ukuran, lisensi, dan nilai *checksum* SHA-256 |
+| `src/eds/` | Kode inti ETL, *profiling*, *data quality*, analisis Spearman, dan verifikasi (`extract.py`, `pdf_dot.py`, `transform.py`, `load.py`, `quality.py`, `pipeline.py`, `profile.py`, `analysis.py`, `verify.py`) |
+| `sql/` | DDL skema staging/DW/ops, *view* analitik, dan kontrol hak akses (`01_schema.sql`, `02_views.sql`, `03_grants.sql`) |
+| `dashboard/app.py` | Aplikasi dashboard interaktif berbasis Streamlit (5 halaman) |
+| `tests/` | 30 pengujian otomatis (data sintetis, PostgreSQL sementara, serta uji regresi) |
+| `docs/` | Dokumentasi arsitektur, kamus data, dan tata kelola *data quality* |
+| `hasil_acuan/` | Tujuh berkas keluaran CSV dari eksekusi penulis sebagai bahan pembanding |
+| `data/raw/` | Direktori kosong tempat meletakkan lima berkas dataset sumber |
+| `docker-compose.yml`, `Dockerfile` | Konfigurasi kontainerisasi sistem (disertakan sebagai opsi tambahan, namun belum diuji penuh; disarankan menggunakan jalur Python lokal) |
+| `requirements.lock.txt` | Daftar versi dependensi Python yang dikunci untuk menjaga determinisme hasil |
 
-## 2. Sumber data (5 file)
+---
 
-Letakkan di `data/raw/` dengan nama persis seperti berikut (file tidak disertakan karena ukuran dan lisensi).
+## 2. Sumber Data dan Verifikasi Integritas (5 Berkas)
 
-| File | Asal | Lisensi |
-|---|---|---|
-| `flights.csv`, `airlines.csv`, `airports.csv` | Kaggle: 2015 Flight Delays and Cancellations (DOT/BTS) <https://www.kaggle.com/datasets/usdot/flight-delays> | CC0 |
-| `database.sqlite` | Kaggle: Twitter US Airline Sentiment (CrowdFlower) <https://www.kaggle.com/datasets/crowdflower/twitter-airline-sentiment> | CC BY-NC-SA 4.0 (atribusi, non-komersial) |
-| `2015AprilATCR_0.pdf` | DOT, Air Travel Consumer Report April 2015 <https://www.transportation.gov/sites/dot.gov/files/docs/2015AprilATCR_0.pdf> | dokumen publikasi DOT |
+Berkas dataset **tidak disertakan** di dalam paket pengiriman karena ukuran totalnya yang besar (`flights.csv` ±565 MiB) serta ketentuan lisensi masing-masing penyedia data. Silakan unduh kelima berkas berikut dan letakkan di dalam folder `data/raw/` dengan nama persis seperti pada tabel di bawah ini (rincian lengkap tersedia di `DATASET.md`):
 
-Checksum SHA-256 file yang kamu pakai dicatat otomatis di `ops.dataset_manifest` dan `output/dataset_manifest.csv`
-setiap pipeline dijalankan. Cantumkan checksum itu saat mengumpulkan agar dosen dapat memastikan data yang sama.
+| Peran | Nama Berkas | Sumber & Tautan | Lisensi | SHA-256 (Acuan Penulis) |
+|---|---|---|---|---|
+| Fakta operasional | `flights.csv` (592.406.591 B) | Kaggle: *2015 Flight Delays and Cancellations* (DOT/BTS)<br><https://www.kaggle.com/datasets/usdot/flight-delays> | CC0 | `afa4e42188b113dd69427a3fbd00a4b6979c6235c866f963c2899d18a3403a83` |
+| Referensi maskapai | `airlines.csv` (359 B) | *Sama dengan di atas* | CC0 | `ec54f453260c2a46fc76d497ab0eb0a4c13724b566fba8a7ce3bb8ad712acca3` |
+| Referensi bandara | `airports.csv` (23.867 B) | *Sama dengan di atas* | CC0 | `23c4cea98c318225bd923b2068ead8af089845071f79fd9ea0037ba6a61cd4e2` |
+| Suara pelanggan | `database.sqlite` (5.038.080 B) | Kaggle: *Twitter US Airline Sentiment* (CrowdFlower)<br><https://www.kaggle.com/datasets/crowdflower/twitter-airline-sentiment> | CC BY-NC-SA 4.0 | `b457f653d5f109b72dd12734e4a2ce67b16211532a8de810a312f02bf13d82a6` |
+| Pembanding resmi | `2015AprilATCR_0.pdf` (938.892 B) | U.S. DOT, *Air Travel Consumer Report* (April 2015)<br><https://www.transportation.gov/sites/dot.gov/files/docs/2015AprilATCR_0.pdf> | Publikasi DOT | `6bf074e864d4ac83c6a4feecc15ec72620e3f0e3a7cf5579976aa2dfef02a775` |
 
-## 3. Menjalankan dengan Docker (disarankan)
+> **Catatan Penting Dataset:** Dari repositori Kaggle *Twitter US Airline Sentiment*, harap gunakan **hanya** `database.sqlite` (14.485 tweet unik) dan **jangan** menggunakan `Tweets.csv` (14.640 baris yang mengandung duplikasi). Nilai *checksum* SHA-256 kelima berkas juga dicatat otomatis pada tabel `ops.dataset_manifest` dan `output/dataset_manifest.csv` setiap kali pipeline dijalankan untuk memastikan keidentikan data.
 
-Prasyarat: Docker Desktop.
+---
 
-```powershell
-copy .env.example .env                    # ubah kata sandi bila perlu
-# letakkan 5 file di data\raw\
-docker compose up -d db                   # PostgreSQL 16
-docker compose run --rm profile           # (opsional) cek struktur file sumber
-docker compose run --rm etl               # bootstrap + ETL + data quality (beberapa menit)
-docker compose up dashboard               # buka http://localhost:8501
+## 3. Panduan Replikasi Sistem (Python & PostgreSQL Lokal)
+
+Proyek ini telah diuji penuh pada lingkungan Windows dengan waktu eksekusi total sekitar 10–20 menit (termasuk instalasi dependensi; satu kali eksekusi penuh *pipeline* memakan waktu sekitar 1–1,5 menit).
+
+### Prasyarat Sistem
+* **Python:** Versi 3.11 atau 3.12 (diuji penuh pada Python 3.11.9 di Windows).
+* **PostgreSQL:** Terpasang dan berjalan aktif (Port default `5432`) dengan kredensial pengguna `postgres`.
+* **Ruang Disk & Koneksi:** Minimal 1 GB ruang kosong dan akses internet untuk mengunduh paket Python.
+
+### Langkah-Langkah Eksekusi
+
+Seluruh perintah di bawah ini dijalankan melalui **Windows PowerShell** dari direktori utama proyek (direktori yang memuat `src`, `sql`, dan `dashboard`):
+
+**1. Persiapan Database**  
+Buat database kosong bernama `eds` melalui pgAdmin (*Query Tool*) atau terminal `psql`:
+```sql
+CREATE DATABASE eds;
 ```
 
-Hasil CSV ada di `output/`, log di `logs/`.
-
-## 4. Menjalankan tanpa Docker (Windows PowerShell)
-
-**Prasyarat**
-- **Python 3.12** (versi yang diuji penuh; memakai `requirements.lock.txt`) **atau Python 3.11** (memakai
-  `requirements.py311.txt`, numpy 2.4 dan scipy 1.17; seluruh uji otomatis juga lulus dengan versi ini). Numpy 2.5 dan scipy 1.18
-  pada `requirements.lock.txt` mensyaratkan Python 3.12.
-- **PostgreSQL 16** yang sedang berjalan dan database kosong bernama `eds` (buat lewat pgAdmin > Query Tool: `CREATE DATABASE eds;`).
-
-**Langkah** (semua perintah dijalankan DARI DALAM folder proyek, yaitu folder yang berisi `src`, `sql`, `dashboard`):
-
+**2. Pembuatan Virtual Environment dan Instalasi Paket**  
 ```powershell
-cd C:\Users\LENOVO\Documents\PakMarlon\enterprisedatasystem\UAS\eds-airline   # sesuaikan dengan lokasi ekstrak zip
-python -m venv .venv                  # Python 3.12: py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1          # jika diblokir: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-python --version                      # 3.12.x atau 3.11.x; prompt harus berawalan (.venv)
-pip install -r requirements.lock.txt  # bila Python 3.11: pip install -r requirements.py311.txt
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1        # Jika diblokir kebijakan eksekusi: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+python --version                    # Pastikan prompt diawali (.venv)
+```
+* Jika menggunakan **Python 3.12**:
+  ```powershell
+  pip install -r requirements.lock.txt
+  ```
+* Jika menggunakan **Python 3.11**:
+  ```powershell
+  pip install pandas==3.1.1 "numpy<2.5" "scipy<1.18" SQLAlchemy==2.1.9 psycopg2-binary==2.9.13 pdfplumber==0.11.11 streamlit==1.67.0 plotly==7.2.0
+  ```
+
+**3. Konfigurasi Lingkungan (`.env`)**  
+```powershell
 copy .env.example .env
-notepad .env                          # isi POSTGRES_PASSWORD dan EDS_RAW_DIR (lihat di bawah)
+notepad .env
+```
+Sesuaikan parameter berikut di dalam berkas `.env` (berkas `.env` asli tidak disertakan demi keamanan kredensial):
+* `POSTGRES_PASSWORD`: Isi dengan kata sandi pengguna `postgres` pada instalasi lokal Anda.
+* `EDS_ETL_PASSWORD` & `EDS_READER_PASSWORD`: Buat dua kata sandi baru yang berbeda satu sama lain (kombinasi huruf dan angka saja, minimal 12 karakter) untuk memisahkan hak akses tulis ETL dan baca dashboard.
+* `EDS_RAW_DIR`: Jika kelima berkas dataset tidak diletakkan di `data/raw/`, hapus tanda pagar (`#`) pada baris ini dan arahkan ke folder tempat dataset disimpan.
+* `EDS_DOT_SOURCE`: Biarkan bernilai `auto`.
+
+**4. Eksekusi Pipeline, Analisis, Verifikasi, dan Dashboard**  
+```powershell
 $env:PYTHONPATH = "$PWD\src"
-python -m eds.profile                 # cek struktur 5 file
-python -m eds.pipeline all            # bootstrap + ETL + data quality
+python -m eds.profile               # Memvalidasi struktur dan kelengkapan 5 berkas sumber
+python -m eds.pipeline all          # Membuat role & skema, menjalankan ETL, rekonsiliasi DOT, dan data quality
+python -m eds.analysis              # Menghitung korelasi Spearman beserta selang kepercayaan bootstrap
+python -m eds.verify                # Memverifikasi hasil DW secara independen dari berkas mentah
 python -m streamlit run dashboard/app.py
 ```
+*(Catatan: Variabel `$env:PYTHONPATH` hanya berlaku pada sesi jendela PowerShell yang aktif; jalankan ulang perintah tersebut apabila membuka jendela terminal baru. Dashboard dapat diakses pada `http://localhost:8501`.)*
 
-Isi `.env` yang penting (tiga baris ini saja yang perlu diubah; tanpa tanda `#` di depan):
+*(Catatan opsi Docker: Konfigurasi `docker-compose.yml` disertakan di dalam repositori sebagai referensi infrastruktur, namun belum diuji secara menyeluruh sehingga sangat disarankan menggunakan jalur Python dan PostgreSQL lokal di atas.)*
 
-```dotenv
-POSTGRES_PASSWORD=password_postgres_yang_kamu_buat_saat_instalasi
-EDS_RAW_DIR=C:\Users\LENOVO\Documents\PakMarlon\enterprisedatasystem\UAS\Dataset
-EDS_DOT_SOURCE=auto
-```
+---
 
-`EDS_RAW_DIR` boleh langsung menunjuk ke folder dataset-mu (tidak perlu menyalin file). `EDS_DOT_SOURCE` hanya boleh
-`auto`, `pdf`, atau `manual`; jangan diisi path.
-`$env:PYTHONPATH` hanya berlaku di jendela PowerShell yang sama, jadi atur ulang bila membuka jendela baru.
+## 4. Arsitektur dan Alur Kerja Pipeline
 
-Perintah: `bootstrap` (buat role/skema/view/hak akses), `run` (hanya ETL), `all` (keduanya, default).
-Setiap run melakukan *full refresh* (staging dan DW dikosongkan lalu dimuat ulang), sehingga hasilnya deterministik.
+Setiap eksekusi `python -m eds.pipeline all` melakukan pemuatan ulang secara menyeluruh (*full refresh* pada skema `stg` dan `dw`) sehingga menghasilkan keluaran yang deterministik:
 
-## 5. Yang dilakukan pipeline
+1. **Pencatatan Manifest:** Menghitung nilai *hash* SHA-256, ukuran berkas, dan jumlah baris sumber.
+2. **Ekstraksi Data Penerbangan:** Membaca `flights.csv` (5.819.079 baris) secara bertahap per 250.000 baris dan memuat hanya data bulan **Februari 2015** (429.191 baris) ke dalam `stg.flights`.
+3. **Ekstraksi & Pembersihan Tweet:** Membaca tabel `Tweets` dari `database.sqlite`, menghapus kolom identitas pengguna (`name`) sebelum masuk ke *staging* demi privasi, menormalisasi zona waktu ke `America/Los_Angeles`, memetakan nama maskapai ke kode IATA, menghapus duplikat `tweet_id`, serta mengklasifikasikan keluhan bertema keterlambatan/pembatalan.
+4. **Ekstraksi & Validasi Laporan DOT:** Mengekstrak Tabel 9 (*Causes of Delay*), Tabel 3, dan Tabel 6 (keluhan konsumen) dari `2015AprilATCR_0.pdf` disertai validasi silang antar-jumlah. Apabila terjadi kegagalan parsing PDF, mode `auto` akan menggunakan transkripsi verbatim cadangan (`src/eds/reference/dot_feb2015_verbatim.txt`) dan mencatatnya sebagai temuan informasi (`I-DOT-05`).
+5. **Pembangunan Data Warehouse & Rekonsiliasi:** Membangun model dimensional (*star schema*) pada skema `dw` serta merekonsiliasi agregat penerbangan terhadap angka resmi DOT.
+6. **Evaluasi Kualitas Data (25 Aturan):** Mengevaluasi 5 dimensi kualitas data dan menyimpan hasilnya di `ops.dq_result`. Aturan `C-X-01` memvalidasi kecukupan sampel harian minimal 30 tweet (`EDS_MIN_DAILY_TWEETS`) agar perhitungan proporsi keluhan tetap andal.
+7. **Analisis Statistik:** Menghitung korelasi peringkat Spearman dan menyimpannya ke `output/correlation_results.csv` menggunakan *seed* acak tetap untuk selang kepercayaan *bootstrap*.
 
-1. Manifest dataset (SHA-256, ukuran, jumlah baris).
-2. `flights.csv` dibaca per bagian (250 ribu baris); hanya Februari 2015 yang dimuat ke staging (jumlah baris total sumber tetap dicatat).
-3. Tweet dibaca dari SQLite; kolom `name` (nama pengguna) dibuang sebelum masuk staging. Waktu dinormalisasi ke tanggal
-   zona `America/Los_Angeles`, maskapai dipetakan ke kode IATA, duplikat `tweet_id` dibuang, alasan keluhan ditandai
-   bertema delay/cancel.
-4. Tabel 9 (Causes of Delay), Tabel 3 dan Tabel 6 (keluhan) diekstrak dari PDF dan divalidasi silang
-   (jumlah antar maskapai = total, komponen = total, total keluhan Tabel 3 = Tabel 6). Bila validasi gagal, mode `auto`
-   memakai transkripsi verbatim cadangan (`src/eds/reference/dot_feb2015_verbatim.txt`) dan mencatatnya di log serta di
-   hasil data quality (`I-DOT-05`).
-5. Dimensi dan fakta dibangun (skema bintang), lalu direkonsiliasi dengan angka DOT.
-6. 25 aturan data quality (lima dimensi) dijalankan dan disimpan di `ops.dq_result`. Aturan `C-X-01` memeriksa cakupan tweet:
-   maskapai-hari dengan kurang dari 30 tweet (`EDS_MIN_DAILY_TWEETS`) membuat porsi keluhan tidak andal.
-7. Korelasi Spearman dihitung ulang dan ditulis ke `output/correlation_results.csv` (juga: `python -m eds.analysis`).
-   Selang kepercayaan memakai bootstrap dengan seed tetap, sehingga angkanya identik di setiap run.
+---
 
-**Status FAIL pada data quality adalah temuan, bukan kegagalan pipeline.** Pipeline hanya berhenti (error jelas) bila file
-sumber hilang atau strukturnya tidak sesuai.
+## 5. Hasil yang Diharapkan (Acuan Evaluasi)
 
-## 6a. Verifikasi independen hasil (setelah pipeline dijalankan)
+Seluruh keluaran hasil eksekusi penulis telah disertakan di dalam folder `hasil_acuan/` sebagai pembanding langsung terhadap berkas yang dihasilkan di folder `output/`:
 
-```powershell
-python -m eds.verify
-```
+| Perintah / Keluaran | Hasil yang Diharapkan |
+|---|---|
+| `eds.profile` | 14 maskapai; 322 bandara; `flights.csv` 5.819.079 baris (Februari 2015 = **429.191** baris); 14.485 tweet unik (rentang 2015-02-16 s.d. 2015-02-24); Tabel 9, 3, dan 6 lolos validasi; status akhir `SIAP dijalankan`. |
+| `eds.pipeline all` | Selesai tanpa galat (±1–1,5 menit); `56/56 perbandingan dalam toleransi` pada rekonsiliasi DOT; **25 aturan data quality: 22 PASS, 1 FAIL, 2 INFO**; metode ekstraksi DOT: `pdf`. |
+| `eds.analysis` | Sampel gabungan ($\ge 30$ tweet/hari): **$n = 42$, $\rho = 0,418$, $p = 0,006$** (selang kepercayaan 95%: $0,092$ hingga $0,669$); korelasi pembatalan dalam-maskapai $\rho = 0,451$. |
+| `eds.verify` | Seluruh selisih bernilai `0`; status **`HASIL VERIFIKASI: SEMUA IDENTIK`**; Spearman $\rho = 0,4179$, $p = 0,0059$, $n = 42$. |
+| Folder `output/` | Menghasilkan 7 berkas CSV: `airline_day.csv`, `complaints_vs_tweets.csv`, `correlation_results.csv`, `dataset_manifest.csv`, `dq_report.csv`, `recon_dot.csv`, dan `verification_report.csv`. |
 
-Skrip ini menghitung ulang jumlah penerbangan, terlambat, dibatalkan, dan jumlah tweet (total, negatif, bertema delay/cancel)
-untuk setiap maskapai-hari langsung dari file mentah memakai jalur kode berbeda (pandas, bukan SQL pipeline), lalu
-membandingkannya dengan `dw.v_airline_day` serta korelasi utama dengan `eds.analysis`. Hasil yang benar:
-`HASIL VERIFIKASI: SEMUA IDENTIK`; laporan di `output/verification_report.csv`.
-Pemeriksaan eksternal: `output/recon_dot.csv` membandingkan pipeline dengan Tabel 9 laporan resmi DOT.
+> **Penjelasan Status FAIL pada Data Quality:** Satu aturan yang berstatus **FAIL (`C-X-01`, cakupan tweet harian 77,78%)** merupakan temuan empiris dari karakteristik data sumber—bukan kegagalan eksekusi program—karena rekaman tweet untuk maskapai *American Airlines* pada dataset Kaggle baru tersedia mulai tanggal 22 Februari 2015.
 
-## 6. Pengujian otomatis
+---
 
-Uji berjalan di PostgreSQL 16 **sementara** (paket `pgserver`), terpisah dari database `eds` milikmu, jadi tidak
-menyentuh data aslimu. `PYTHONPATH` tidak perlu diatur.
+## 6. Pengujian Otomatis (`pytest`)
 
-Windows PowerShell (virtual environment aktif):
+Untuk memverifikasi keandalan kode (parser PDF, logika zona waktu dan deduplikasi tweet, ETL *end-to-end*, deteksi anomali kualitas data, keamanan hak akses peran `eds_reader`, serta perenderan seluruh halaman dashboard), suite pengujian otomatis dapat dijalankan menggunakan instance PostgreSQL sementara (`pgserver`) tanpa menyentuh database `eds` utama:
 
 ```powershell
 pip install pytest==9.2.0 reportlab==5.1.2 pgserver==0.1.4
 python -m pytest tests -q
 ```
+Hasil yang diharapkan: **`30 passed`** (waktu eksekusi sekitar 2–5 menit).
 
-Linux/macOS: `pip install -r requirements-dev.txt` lalu `python -m pytest tests -q`.
-Hasil yang benar: `30 passed` (butuh sekitar 2 sampai 5 menit).
-Catatan: `requirements-dev.txt` memuat `requirements.txt` yang mengunci scipy untuk Python 3.12; pada Python 3.11 pasang
-tiga paket di atas saja.
+---
 
-Uji meliputi: parser PDF (termasuk validasi bahwa transkripsi cadangan konsisten dengan total DOT 429.191 penerbangan),
-transformasi tweet (zona waktu, dedup, pemetaan), ETL end-to-end, deteksi temuan data quality, rekonsiliasi (termasuk PDF
-yang sengaja diubah), hak akses (role `eds_reader` tidak boleh membaca `stg` atau menulis), idempotensi run ulang,
-dan render semua halaman dashboard.
+## 7. Penanganan Kendala Teknis
 
-
-## 7. Pemecahan masalah
-
-| Gejala | Penyebab / solusi |
+| Gejala | Penyebab dan Solusi |
 |---|---|
-| `File sumber tidak ditemukan` | Nama atau lokasi file salah; periksa `EDS_RAW_DIR` dan nama file persis |
-| `kolom ... tidak ditemukan` | Struktur file berbeda; jalankan `python -m eds.profile` dan lihat kolom yang dilaporkan |
-| `No module named 'eds'` | Perintah dijalankan di luar folder proyek, atau `$env:PYTHONPATH` belum diatur (lihat langkah di atas) |
-| `streamlit` / `pandas` tidak dikenal | Virtual environment belum aktif atau `pip install -r requirements.lock.txt` belum dijalankan |
-| `No matching distribution found for numpy==2.5.5` | Python 3.11: pakai `requirements.py311.txt` (atau pasang Python 3.12) |
-| `Activate.ps1` tidak ditemukan | `.venv` belum dibuat (`python -m venv .venv`), atau tulis `.\.venv\Scripts\Activate.ps1` |
-| `EDS_DOT_SOURCE harus salah satu dari` | Nilai `EDS_DOT_SOURCE` di `.env` salah; isi `auto` |
-| `password authentication failed` | `POSTGRES_PASSWORD` di `.env` tidak sama dengan password PostgreSQL |
-| Dashboard menampilkan pesan error merah | ETL belum dijalankan, atau kata sandi `EDS_READER_PASSWORD` berubah (jalankan ulang `bootstrap`) |
-| Ekstraksi PDF gagal | Pipeline otomatis memakai cadangan; atau paksa `EDS_DOT_SOURCE=manual` |
+| `No module named 'eds'` | Perintah dijalankan di luar direktori utama proyek, atau variabel `$env:PYTHONPATH = "$PWD\src"` belum diatur pada sesi PowerShell saat ini. |
+| `password authentication failed for user postgres` | Nilai `POSTGRES_PASSWORD` pada berkas `.env` tidak sesuai dengan kata sandi PostgreSQL lokal Anda. |
+| `database "eds" does not exist` | Database `eds` belum dibuat pada PostgreSQL (lihat Langkah 1). |
+| `connection refused` | Layanan PostgreSQL belum aktif, atau berjalan pada port selain `5432` (sesuaikan `POSTGRES_PORT` di `.env`). |
+| `File sumber tidak ditemukan` | Berkas belum berada di `data/raw/` (atau lokasi `EDS_RAW_DIR`) atau penamaan berkas berbeda; periksa detailnya dengan `python -m eds.profile`. |
+| `No matching distribution found for numpy==2.5.5` | Instalasi menggunakan `requirements.lock.txt` pada Python 3.11; gunakan perintah `pip install` khusus Python 3.11 pada Langkah 2. |
+| `Activate.ps1` tidak ditemukan / diblokir | Virtual environment `.venv` belum dibuat (`python -m venv .venv`), atau jalankan `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` terlebih dahulu. |
+| Dashboard menampilkan pesan galat merah | Pipeline belum dijalankan, atau kredensial `EDS_READER_PASSWORD` diubah tanpa menjalankan ulang `python -m eds.pipeline all`. |
