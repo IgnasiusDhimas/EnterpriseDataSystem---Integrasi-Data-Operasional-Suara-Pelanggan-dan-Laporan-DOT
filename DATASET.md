@@ -1,7 +1,7 @@
 # Dataset
+**Link Dataset ZIP** : https://drive.google.com/drive/folders/1AgB6VJjBl5Lu7li9SN6OAalOkkpyjhX5?usp=sharing
 
-Dataset **tidak disertakan** dalam paket karena ukuran (flights.csv sekitar 565 MiB) dan lisensi masing-masing sumber.
-Unduh dari tautan di bawah dan letakkan kelima file di folder `data/raw/` dengan **nama persis** seperti tabel.
+Dataset **tidak disertakan** dalam paket karena ukuran (flights.csv sekitar 565 MiB) dan lisensi masing-masing sumber selain daripada itu memang ketika seluruh dataset di zip ukurannya masih besar 190 mb, sehingga supaya bisa dikirim ke cyber saya buat link google drive nya. 
 
 ## Tiga sumber data
 
