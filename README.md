@@ -25,7 +25,6 @@ database.sqlite (tweet) --> extract --> stg.tweets   --+--> transform + data qua
 | `dashboard/app.py` | Aplikasi dashboard interaktif berbasis Streamlit (5 halaman) |
 | `tests/` | 30 pengujian otomatis (data sintetis, PostgreSQL sementara, serta uji regresi) |
 | `docs/` | Dokumentasi arsitektur, kamus data, dan tata kelola *data quality* |
-| `hasil_acuan/` | Tujuh berkas keluaran CSV dari eksekusi penulis sebagai bahan pembanding |
 | `data/raw/` | Direktori kosong tempat meletakkan lima berkas dataset sumber |
 | `docker-compose.yml`, `Dockerfile` | Konfigurasi kontainerisasi sistem (disertakan sebagai opsi tambahan, namun belum diuji penuh; disarankan menggunakan jalur Python lokal) |
 | `requirements.lock.txt` | Daftar versi dependensi Python yang dikunci untuk menjaga determinisme hasil |
