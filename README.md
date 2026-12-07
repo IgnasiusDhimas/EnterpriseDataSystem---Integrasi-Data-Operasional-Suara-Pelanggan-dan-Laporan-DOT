@@ -32,6 +32,10 @@ database.sqlite (tweet) --> extract --> stg.tweets   --+--> transform + data qua
 ---
 
 ## 2. Sumber Data dan Verifikasi Integritas (5 Berkas)
+# Dataset
+**Link Dataset ZIP** : https://drive.google.com/drive/folders/1AgB6VJjBl5Lu7li9SN6OAalOkkpyjhX5?usp=sharing
+
+Dataset **tidak disertakan** dalam paket karena ukuran (flights.csv sekitar 565 MiB) dan lisensi masing-masing sumber selain daripada itu memang ketika seluruh dataset di zip ukurannya masih sekitar 190 mb, sehingga supaya bisa dikirim ke cyber saya buat link google drive nya. 
 
 Berkas dataset **tidak disertakan** di dalam paket pengiriman karena ukuran totalnya yang besar (`flights.csv` ±565 MiB) serta ketentuan lisensi masing-masing penyedia data. Silakan unduh kelima berkas berikut dan letakkan di dalam folder `data/raw/` dengan nama persis seperti pada tabel di bawah ini (rincian lengkap tersedia di `DATASET.md`):
 
